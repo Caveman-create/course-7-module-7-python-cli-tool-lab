@@ -1,36 +1,62 @@
 # cli_tool.py
 
 import argparse
-from models import Task, User
+
+if __package__:
+    from .models import Task, User
+else:
+    from models import Task, User
 
 # Global dictionary to store users and their tasks
-users = {}
+users = {"Alice": User("Alice")}
+users["Alice"].tasks.append(Task("Write unit tests"))
 
-# TODO: Implement function to add a task for a user
 def add_task(args):
-    # - Check if the user exists, if not, create one
-    # - Create a new Task with the given title
-    # - Add the task to the user's task list
-    pass
+    user = users.get(args.user)
+    if user is None:
+        user = User(args.user)
+        users[args.user] = user
+    user.add_task(Task(args.title))
 
-# TODO: Implement function to mark a task as complete
 def complete_task(args):
-    # - Look up the user by name
-    # - Look up the task by title
-    # - Mark the task as complete
-    # - Print appropriate error messages if not found
-    pass
+    user = users.get(args.user)
+    if user is None:
+        print("❌ User not found.")
+        return
+
+    task = user.get_task_by_title(args.title)
+    if task is None:
+        print("❌ Task not found.")
+        return
+
+    task.complete()
+
+
+def list_tasks(args):
+    user = users.get(args.user)
+    if user is None:
+        print("❌ User not found.")
+        return
+
+    for task in user.tasks:
+        status = "✅" if task.completed else "⏳"
+        print(f"{status} {task.title}")
 
 # CLI entry point
 def main():
     parser = argparse.ArgumentParser(description="Task Manager CLI")
-    subparsers = parser.add_subparsers()
+    subparsers = parser.add_subparsers(dest="command")
 
     # Subparser for adding tasks
     add_parser = subparsers.add_parser("add-task", help="Add a task for a user")
     add_parser.add_argument("user")
     add_parser.add_argument("title")
     add_parser.set_defaults(func=add_task)
+
+    # Subparser for listing tasks
+    list_parser = subparsers.add_parser("list-tasks", help="List a user's tasks")
+    list_parser.add_argument("user")
+    list_parser.set_defaults(func=list_tasks)
 
     # Subparser for completing tasks
     complete_parser = subparsers.add_parser("complete-task", help="Complete a user's task")
@@ -39,7 +65,7 @@ def main():
     complete_parser.set_defaults(func=complete_task)
 
     args = parser.parse_args()
-    if hasattr(args, "func"):
+    if args.command:
         args.func(args)
     else:
         parser.print_help()
